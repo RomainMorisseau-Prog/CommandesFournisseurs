@@ -147,12 +147,33 @@ async function fileOne(file, info) {
   const name = [safe(info.commande), safe(info.fournisseur)].filter(Boolean).join(" ");
   const where = `${aff.name} / ${parent.name} / `;
   const old = (await folders(parent)).find(h => h.name.toLowerCase() === name.toLowerCase() || words(h.name.split(" ")[0]) === words(info.commande));
-  if (old) throw Error(`dossier déjà existant : ${where}${old.name}`);
-  const target = await parent.getDirectoryHandle(name, { create: true });
-  const pdfName = safe([`Commande N°${info.commande}`, `Affaire ${info.affaire}`, info.fournisseur].filter(Boolean).join("  ")) + ".pdf";
+  // Le dossier peut exister : seule la présence du même document bloque
+  const target = old || await parent.getDirectoryHandle(name, { create: true });
+  const present = [];
+  for await (const h of target.values()) {
+    if (h.kind !== "file") continue;
+    present.push(h.name.toLowerCase());
+    if (/\.pdf$/i.test(h.name) && await sameDocument(file, await h.getFile()))
+      throw Error(`déjà rangé : ${where}${target.name} / ${h.name}`);
+  }
+  const base = safe([`Commande N°${info.commande}`, `Affaire ${info.affaire}`, info.fournisseur].filter(Boolean).join("  "));
+  let pdfName = base + ".pdf";  // ne jamais écraser un autre document
+  for (let n = 1; present.includes(pdfName.toLowerCase()); n++) pdfName = `${base}_${n}.pdf`;
   const out = await (await target.getFileHandle(pdfName, { create: true })).createWritable();
   await out.write(file); await out.close();
-  return where + name;
+  return where + target.name;
+}
+
+// ---------- doublons ----------
+const bytes = async f => new Uint8Array(await f.arrayBuffer());
+async function sameDocument(a, b) {
+  const x = await bytes(a), y = await bytes(b);
+  if (x.length === y.length && x.every((v, i) => v === y[i])) return true;
+  // fichiers différents au bit près : on compare le texte (PDF retéléchargé)
+  try {
+    const t = (await readPdf(a)).text.replace(/\s+/g, "");
+    return !!t && t === (await readPdf(b)).text.replace(/\s+/g, "");
+  } catch { return false; }
 }
 
 // ---------- interface ----------
