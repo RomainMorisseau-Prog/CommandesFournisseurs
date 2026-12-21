@@ -1,0 +1,20 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rangement Automatique Commandes Fournisseurs</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>
+body{font:15px "Segoe UI",sans-serif;margin:0;padding:20px;background:#fff;color:#222}
+header{display:flex;gap:12px;align-items:center}h1{font-size:20px}
+button{padding:7px 14px;cursor:pointer}p{margin:10px 0}
+#drop{display:block;border:2px dashed #e6c200;background:#fffbea;padding:36px;text-align:center;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border:1px solid #ddd;padding:6px;text-align:left}
+.ok{color:#1a7f37}.warn{color:#b35900}
+</style></head><body>
+<header><img src="icon-192.png" width="44" alt=""><h1>Rangement Automatique Commandes Fournisseurs</h1></header>
+<p><button id="pickDir">Dossier de classement…</button> <span id="dirName">aucun</span></p>
+<p><button id="pickXls">Liste des fournisseurs (Excel)…</button> <span id="xlsName">aucune</span></p>
+<p><label><input type="checkbox" id="test"> Mode test (crée l'affaire et « 100-Commandes fournisseurs »)</label></p>
+<label id="drop">Glissez vos PDF ici (ou cliquez pour parcourir)<input type="file" id="files" accept=".pdf" multiple hidden></label>
+<p><button id="run" disabled>Lancer le rangement</button> <button id="clear">Vider la liste</button></p>
+<table><thead><tr><th>Fichier</th><th>Fournisseur</th><th>Affaire</th><th>Commande</th><th>Statut</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script type="module" src="app.js"></script></body></html>
