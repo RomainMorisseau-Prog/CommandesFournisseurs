@@ -188,7 +188,7 @@ function add(files) {
 }
 $("files").onchange = e => { add(e.target.files); e.target.value = ""; };
 document.ondragover = e => e.preventDefault();
-document.ondrop = e => { e.preventDefault(); add(e.dataTransfer.files); };
+document.ondrop = e => { e.preventDefault(); if (!$("tab-fourn").hidden) add(e.dataTransfer.files); };
 $("clear").onclick = () => { if (!busy) { queue = []; $("rows").replaceChildren(); show(); } };
 $("test").onchange = () => localStorage.setItem("test", $("test").checked ? "1" : "");
 $("pickDir").onclick = async () => { try { dir = await showDirectoryPicker({ mode: "readwrite" }); await store("dir", dir); await findXls(); } catch {} };
