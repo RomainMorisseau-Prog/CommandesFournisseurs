@@ -111,7 +111,13 @@ async function suppliers() {
 }
 async function addSupplier(name) {
   const wb = await openBook();
-  wb.worksheets[0].addRow([name, "", "Oui", new Date().toISOString().slice(0, 10)]);
+  // le nouveau fournisseur est inséré à sa place, la liste reste en ordre alphabétique
+  const ws = wb.worksheets[0], rows = [];
+  ws.eachRow((row, n) => { if (n > 1 && row.getCell(1).text.trim()) rows.push([1, 2, 3, 4].map(c => row.getCell(c).value)); });
+  rows.push([name, "", "Oui", new Date().toISOString().slice(0, 10)]);
+  const key = r => words(String(r[0]));
+  rows.sort((p, q) => (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+  rows.forEach((v, i) => v.forEach((x, c) => ws.getRow(i + 2).getCell(c + 1).value = x));
   const out = await xls.createWritable();
   await out.write(await wb.xlsx.writeBuffer()); await out.close();
 }
