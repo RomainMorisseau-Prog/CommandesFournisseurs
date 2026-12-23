@@ -25,32 +25,17 @@ table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border:1px solid
 .note{background:#eef4fc;border-left:4px solid #0b4ea2;padding:8px 12px}
 </style></head><body>
 <header><button id="helpBtn" onclick="help.showModal()" title="Aide" aria-label="Aide"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></button><img src="icon-192.png" width="44" alt=""><h1>Classeur Achats</h1></header>
-<div class="tabs"><button class="tab" id="t-devis" onclick="tab('devis')">Devis</button><button class="tab on" id="t-fourn" onclick="tab('fourn')">Bons de commande</button><button class="tab" id="t-bl" onclick="tab('bl')">Bons de livraison</button></div>
-<section id="tab-fourn"><p><button id="pickDir">Dossier de classement…</button> <span id="dirName">aucun</span></p>
+<p><button id="pickDir">Dossier de classement…</button> <span id="dirName">aucun</span></p>
 <p><button id="pickXls">Liste des fournisseurs (Excel)…</button> <span id="xlsName">aucune</span></p>
 <p><label><input type="checkbox" id="test"> Mode test (crée l'affaire et « 100-Commandes fournisseurs »)</label></p>
 <label id="drop">Glissez vos PDF ici (ou cliquez pour parcourir)<input type="file" id="files" accept=".pdf" multiple hidden></label>
 <p><button id="run" disabled>Lancer le rangement</button> <button id="clear">Vider la liste</button></p>
-<table><thead><tr><th>Fichier</th><th>Fournisseur</th><th>Affaire</th><th>Commande</th><th>Statut</th></tr></thead><tbody id="rows"></tbody></table></section>
-<section id="tab-devis" hidden>
-<p class="note">Interface en cours de préparation : le rangement n'est pas encore programmé.</p>
-<p><button class="b stub" style="border:0;cursor:pointer;min-width:290px;padding:11px 18px;font:600 15px 'Segoe UI',sans-serif">Dossier de classement…</button></p>
-<label class="z stub-drop" style="padding:36px;cursor:pointer">Glissez vos PDF ici (ou cliquez pour parcourir)<input type="file" accept=".pdf" multiple hidden></label>
-<p><button class="stub">Lancer le rangement</button> <button class="stub-clear">Vider la liste</button></p>
-<table><thead><tr><th>Fichier</th><th>Statut</th></tr></thead><tbody></tbody></table>
-</section>
-<section id="tab-bl" hidden>
-<p class="note">Interface en cours de préparation : le rangement n'est pas encore programmé.</p>
-<p><button class="b stub" style="border:0;cursor:pointer;min-width:290px;padding:11px 18px;font:600 15px 'Segoe UI',sans-serif">Dossier de classement…</button></p>
-<label class="z stub-drop" style="padding:36px;cursor:pointer">Glissez vos PDF ici (ou cliquez pour parcourir)<input type="file" accept=".pdf" multiple hidden></label>
-<p><button class="stub">Lancer le rangement</button> <button class="stub-clear">Vider la liste</button></p>
-<table><thead><tr><th>Fichier</th><th>Statut</th></tr></thead><tbody></tbody></table>
-</section>
+<table><thead><tr><th>Fichier</th><th>Type</th><th>Fournisseur</th><th>Affaire</th><th>Commande</th><th>Statut</th></tr></thead><tbody id="rows"></tbody></table>
 <dialog id="help">
 <form method="dialog"><button style="float:right">Fermer ✕</button></form>
 <h2>Comment utiliser l'application ?</h2>
 
-<p class="note">Les onglets Devis et Bons de livraison sont en préparation : seul « Bons de commande » fonctionne pour l'instant.</p>
+<p class="note">L'application reconnaît le type du document (devis, bon de commande, bon de livraison, facture) et l'indique dans la colonne « Type ». Pour l'instant, seuls les <b>bons de commande</b> sont rangés.</p>
 <h3>1. Choisir le dossier de classement</h3>
 <span class="b">Dossier de classement…</span>
 <p>Ce bouton vous permet de choisir le chemin d'accès où les documents seront rangés. Sélectionnez le dossier <b>qui contient</b> vos dossiers d'affaire.</p>
@@ -84,17 +69,5 @@ table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border:1px solid
 <span class="warn"><b>Déjà rangé</b></span> : ce document est déjà dans le dossier.<br>
 <span class="warn"><b>Rien rangé</b></span> : la raison est indiquée à côté.</p>
 </dialog>
-<script>
-function tab(k){for(const n of ["devis","fourn","bl"]){document.getElementById("tab-"+n).hidden=n!=k;document.getElementById("t-"+n).classList.toggle("on",n==k)}}
-const nope=()=>alert("Cet onglet n'est pas encore programmé.");
-for(const sec of document.querySelectorAll("section[id^=tab-]:not(#tab-fourn)")){
-  const rows=sec.querySelector("tbody"),list=fs=>{for(const f of fs){const r=rows.insertRow();r.insertCell().textContent=f.name;r.insertCell().textContent="En attente"}};
-  const inp=sec.querySelector("input"),drop=sec.querySelector(".stub-drop");
-  inp.onchange=e=>{list(e.target.files);e.target.value=""};
-  drop.ondrop=e=>{e.preventDefault();e.stopPropagation();list(e.dataTransfer.files)};
-  sec.querySelectorAll("button.stub").forEach(b=>b.onclick=nope);
-  sec.querySelector(".stub-clear").onclick=()=>rows.replaceChildren();
-}
-</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script type="module" src="app.js"></script></body></html>

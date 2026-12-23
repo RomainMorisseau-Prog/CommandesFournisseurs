@@ -182,19 +182,33 @@ async function sameDocument(a, b) {
   } catch { return false; }
 }
 
+// ---------- type de document ----------
+const TYPES = [
+  ["devis", "Devis", /\bdevis\b/i],
+  ["commande", "Bon de commande", /bon\s+de\s+commande/i],
+  ["livraison", "Bon de livraison", /bon\s+de\s+livraison|bordereau\s+de\s+livraison/i],
+  ["facture", "Facture", /\bfacture\b/i],
+];
+function docType(head, name) {
+  for (const line of head.split("\n").slice(0, 15))  // le titre est en haut de page
+    for (const [key, label, re] of TYPES) if (re.test(line)) return { key, label };
+  if (/commande/i.test(name)) return { key: "commande", label: "Bon de commande" };
+  return { key: null, label: "?" };
+}
+
 // ---------- interface ----------
 function add(files) {
   for (const file of files) {
     if (!/\.pdf$/i.test(file.name)) continue;
     const tr = $("rows").insertRow();
-    for (const v of [file.name, "", "", "", "En attente"]) tr.insertCell().textContent = v;
+    for (const v of [file.name, "", "", "", "", "En attente"]) tr.insertCell().textContent = v;
     queue.push({ file, tr });
   }
   show();
 }
 $("files").onchange = e => { add(e.target.files); e.target.value = ""; };
 document.ondragover = e => e.preventDefault();
-document.ondrop = e => { e.preventDefault(); if (!$("tab-fourn").hidden) add(e.dataTransfer.files); };
+document.ondrop = e => { e.preventDefault(); add(e.dataTransfer.files); };
 $("clear").onclick = () => { if (!busy) { queue = []; $("rows").replaceChildren(); show(); } };
 $("test").onchange = () => localStorage.setItem("test", $("test").checked ? "1" : "");
 $("pickDir").onclick = async () => { try { dir = await showDirectoryPicker({ mode: "readwrite" }); await store("dir", dir); await findXls(); } catch {} };
@@ -207,12 +221,16 @@ $("run").onclick = async () => {
   for (const { file, tr } of jobs) {
     const cell = (i, v) => tr.cells[i].textContent = v;
     try {
-      const info = extract(await readPdf(file), file.name, await suppliers());
-      [info.fournisseur, info.affaire, info.commande].forEach((v, i) => cell(i + 1, v || "?"));
+      const pdf = await readPdf(file), type = docType(pdf.head, file.name);
+      cell(1, type.label);
+      if (type.key !== "commande")
+        throw Error(type.key ? `ce type de document (${type.label}) n'est pas encore pris en charge` : "type de document non reconnu");
+      const info = extract(pdf, file.name, await suppliers());
+      [info.fournisseur, info.affaire, info.commande].forEach((v, i) => cell(i + 2, v || "?"));
       let status = "Rangé : " + await fileOne(file, info);
       if (info.isNew && xls) status += await addSupplier(info.fournisseur).then(() => " [fournisseur ajouté]", () => " [Excel non mis à jour : est-il ouvert ?]");
-      cell(4, status); tr.className = info.fournisseur ? "ok" : "warn";
-    } catch (e) { cell(4, "Rien rangé : " + e.message); tr.className = "warn"; errors.push(`${file.name} : ${e.message}`); }
+      cell(5, status); tr.className = info.fournisseur ? "ok" : "warn";
+    } catch (e) { cell(5, "Rien rangé : " + e.message); tr.className = "warn"; errors.push(`${file.name} : ${e.message}`); }
   }
   busy = false; show();
   if (errors.length) alert(errors.join("\n"));
